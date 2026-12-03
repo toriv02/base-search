@@ -6,13 +6,11 @@ plugins {
 group = "org.example"
 version = "1.0-SNAPSHOT"
 
-repositories {
-    mavenCentral()
-}
+repositories { mavenCentral() }
 
 dependencies {
     testImplementation(kotlin("test"))
-    implementation("org.duckdb:duckdb_jdbc:1.1.3")
+    implementation("org.duckdb:duckdb_jdbc:1.5.4.0")
 }
 
 java {
@@ -28,9 +26,25 @@ kotlin {
 
 application {
     mainClass.set("search.MainKt")
-    applicationDefaultJvmArgs = listOf("-Xmx3g", "-Xms512m")
+    applicationDefaultJvmArgs = listOf(
+        "-Xms2g",
+        "-Xmx8g",
+        "-XX:+UseG1GC",
+        "-XX:MaxGCPauseMillis=200",
+    )
 }
 
 tasks.test {
     useJUnitPlatform()
+    maxHeapSize = "2g"
+}
+
+
+tasks.withType<JavaExec>().configureEach {
+    jvmArgs(
+        "-Xms2g",
+        "-Xmx8g",
+        "-XX:+UseG1GC",
+        "-XX:MaxGCPauseMillis=200",
+    )
 }

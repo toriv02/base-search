@@ -21,8 +21,9 @@ class DiskDocumentStore(private val file: File) {
 
     fun openForWrite() {
         file.parentFile.mkdirs()
-        writeOut = DataOutputStream(BufferedOutputStream(FileOutputStream(file)))
+        writeOut = DataOutputStream(BufferedOutputStream(FileOutputStream(file), 1 shl 16))
         bytesWritten = 0L
+        offsets = LongArray(1024)
         count = 0
     }
 
@@ -40,12 +41,13 @@ class DiskDocumentStore(private val file: File) {
     }
 
     fun closeForWrite() {
-        writeOut!!.flush()
-        writeOut!!.close()
+        val out = writeOut ?: return
+        out.flush()
+        out.close()
         writeOut = null
         DataOutputStream(BufferedOutputStream(FileOutputStream(
             File(file.parentFile, file.name + ".idx")
-        ))).use { idx ->
+        ), 1 shl 16)).use { idx ->
             idx.writeInt(count)
             for (i in 0 until count) idx.writeLong(offsets[i])
         }
@@ -61,7 +63,7 @@ class DiskDocumentStore(private val file: File) {
 
     fun openForRead() {
         val idxFile = File(file.parentFile, file.name + ".idx")
-        DataInputStream(BufferedInputStream(FileInputStream(idxFile))).use { inp ->
+        DataInputStream(BufferedInputStream(FileInputStream(idxFile), 1 shl 16)).use { inp ->
             count = inp.readInt()
             offsets = LongArray(count)
             for (i in 0 until count) offsets[i] = inp.readLong()

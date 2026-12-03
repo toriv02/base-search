@@ -3,20 +3,18 @@ package search.query
 class QueryParser(private val input: String) {
 
     private var pos = 0
-    //запускаем рекурсивный спуск, начиная с самого низкого приоритета (OR)
+
     fun parse(): Query {
         skipWs()
         if (pos >= input.length) throw IllegalArgumentException("Empty query")
         val q = parseOr()
         skipWs()
         if (pos < input.length) {
-            throw IllegalArgumentException(
-                "Unexpected token at position $pos: '${input.substring(pos)}'"
-            )
+            throw IllegalArgumentException("Unexpected token at position $pos: '${input.substring(pos)}'")
         }
         return q
     }
-    //парсим выражения с оператором OR
+
     private fun parseOr(): Query {
         var left = parseAnd()
         while (true) {
@@ -31,7 +29,7 @@ class QueryParser(private val input: String) {
             }
         }
     }
-    //парсим выражения с оператором AND
+
     private fun parseAnd(): Query {
         var left = parseNot()
         while (true) {
@@ -46,7 +44,7 @@ class QueryParser(private val input: String) {
             }
         }
     }
-    //парсим выражения с оператором NOT
+
     private fun parseNot(): Query {
         skipWs()
         val save = pos
@@ -57,7 +55,7 @@ class QueryParser(private val input: String) {
         pos = save
         return parseAtom()
     }
-    //парсим атомарный терм
+
     private fun parseAtom(): Query {
         skipWs()
         if (pos >= input.length) {
@@ -73,6 +71,19 @@ class QueryParser(private val input: String) {
             pos++
             return q
         }
+
+        if (input[pos] == '"') {
+            pos++
+            val start = pos
+            while (pos < input.length && input[pos] != '"') pos++
+            if (pos >= input.length) throw IllegalArgumentException("Unclosed quote")
+            val phraseText = input.substring(start, pos)
+            pos++
+            val terms = phraseText.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.map { it.lowercase() }
+            if (terms.isEmpty()) throw IllegalArgumentException("Empty phrase")
+            return Query.Phrase(terms)
+        }
+
         val word = readWord()
             ?: throw IllegalArgumentException("Expected term at position $pos")
         if (word.equals("AND", true) || word.equals("OR", true) || word.equals("NOT", true)) {

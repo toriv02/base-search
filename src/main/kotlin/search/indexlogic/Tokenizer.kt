@@ -1,14 +1,28 @@
 package search.indexlogic
 
-import java.util.Locale
-
 object Tokenizer {
-    private val WORD_REGEX = Regex("[\\p{L}\\p{N}]+")
+    inline fun forEachToken(text: String, crossinline action: (term: String, position: Int) -> Unit) {
+        if (text.isEmpty()) return
+        val sb = StringBuilder(32)
+        var pos = 0
+        for (i in 0 until text.length) {
+            val ch = text[i]
+            if (Character.isLetterOrDigit(ch)) {
+                sb.append(Character.toLowerCase(ch))
+            } else if (sb.isNotEmpty()) {
+                action(sb.toString(), pos++)
+                sb.setLength(0)
+            }
+        }
+        if (sb.isNotEmpty()) {
+            action(sb.toString(), pos)
+        }
+    }
 
     fun tokenize(text: String): List<String> {
         if (text.isEmpty()) return emptyList()
-        return WORD_REGEX.findAll(text.lowercase(Locale.ROOT))
-            .map { it.value }
-            .toList()
+        val out = ArrayList<String>()
+        forEachToken(text) { term, _ -> out.add(term) }
+        return out
     }
 }

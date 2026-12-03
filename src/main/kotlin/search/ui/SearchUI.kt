@@ -18,21 +18,18 @@ class SearchUI(
     private val queryField = JTextField("")
     private val searchButton = JButton("Найти")
 
-
     private val btnPrev = JButton("<< Назад")
     private val btnNext = JButton("Вперед >>")
     private val pageLabel = JLabel("Стр. 0 из 0")
 
-
     private val resultsPanel = JPanel()
 
-
-    private var allIds: IntArray = IntArray(0)
+    private var allHits: List<Pair<Int, Double>> = emptyList()
     private var currentPage = 0
     private val pageSize = 20
 
     fun show() {
-        val frame = JFrame("Поиск, всего ${index.documentCount} документов")
+        val frame = JFrame("Поиск, всего ${index.documentCount()} документов")
         frame.defaultCloseOperation = JFrame.EXIT_ON_CLOSE
         frame.layout = BorderLayout(8, 8)
 
@@ -51,36 +48,25 @@ class SearchUI(
         scrollPane.horizontalScrollBarPolicy = JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
         frame.add(scrollPane, BorderLayout.CENTER)
 
-
         val bottom = JPanel(BorderLayout())
-
         val paginationPanel = JPanel(FlowLayout(FlowLayout.CENTER, 10, 5))
         btnPrev.isEnabled = false
         btnNext.isEnabled = false
         paginationPanel.add(btnPrev)
         paginationPanel.add(pageLabel)
         paginationPanel.add(btnNext)
-
         bottom.add(paginationPanel, BorderLayout.CENTER)
         frame.add(bottom, BorderLayout.SOUTH)
-
 
         searchButton.addActionListener { runQuery() }
         queryField.addActionListener { runQuery() }
 
         btnPrev.addActionListener {
-            if (currentPage > 0) {
-                currentPage--
-                renderPage()
-            }
+            if (currentPage > 0) { currentPage--; renderPage() }
         }
-
         btnNext.addActionListener {
             val totalPages = getTotalPages()
-            if (currentPage < totalPages - 1) {
-                currentPage++
-                renderPage()
-            }
+            if (currentPage < totalPages - 1) { currentPage++; renderPage() }
         }
 
         frame.setSize(1000, 700)
@@ -92,50 +78,43 @@ class SearchUI(
         val raw = queryField.text.trim()
         if (raw.isEmpty()) {
             showMessage("нет термов")
-            allIds = IntArray(0)
+            allHits = emptyList()
             updatePaginationUI()
             return
         }
         try {
             val ast = QueryParser(raw).parse()
-            allIds = QueryEvaluator(index).eval(ast)
+            allHits = QueryEvaluator(index).evalRanked(ast, 100)
             currentPage = 0
             renderPage()
         } catch (e: Exception) {
-            allIds = IntArray(0)
+            allHits = emptyList()
             updatePaginationUI()
             showMessage("Ошибка разбора запроса: ${e.message}\n")
         }
     }
 
-    private fun getTotalPages(): Int {
-        return if (allIds.isEmpty()) 1 else (allIds.size + pageSize - 1) / pageSize
-    }
+    private fun getTotalPages(): Int = if (allHits.isEmpty()) 1 else (allHits.size + pageSize - 1) / pageSize
 
     private fun renderPage() {
         resultsPanel.removeAll()
-
         val totalPages = getTotalPages()
         val start = currentPage * pageSize
-        val end = minOf(start + pageSize, allIds.size)
+        val end = minOf(start + pageSize, allHits.size)
 
-        if (allIds.isEmpty()) {
+        if (allHits.isEmpty()) {
             val lbl = JLabel("Ничего не найдено.")
             lbl.border = EmptyBorder(20, 20, 20, 20)
             resultsPanel.add(lbl)
         } else {
             for (i in start until end) {
-                val id = allIds[i]
+                val (id, score) = allHits[i]
                 val d = store.get(id)
                 if (d != null) {
-                    resultsPanel.add(createResultCard(id, d))
+                    resultsPanel.add(createResultCard(id, score, d))
                     resultsPanel.add(Box.createVerticalStrut(5))
                     resultsPanel.add(JSeparator())
                     resultsPanel.add(Box.createVerticalStrut(5))
-                } else {
-                    val errLbl = JLabel("#$id (ошибка чтения документа)")
-                    errLbl.border = EmptyBorder(10, 10, 10, 10)
-                    resultsPanel.add(errLbl)
                 }
             }
         }
@@ -147,28 +126,22 @@ class SearchUI(
 
     private fun updatePaginationUI() {
         val totalPages = getTotalPages()
-        pageLabel.text = "Страница ${currentPage + 1} из $totalPages (Всего найдено: ${allIds.size})"
-
+        pageLabel.text = "Страница ${currentPage + 1} из $totalPages (Всего найдено: ${allHits.size})"
         btnPrev.isEnabled = currentPage > 0
         btnNext.isEnabled = currentPage < totalPages - 1
-
-
         SwingUtilities.invokeLater {
             val parent = resultsPanel.parent
-            if (parent is JViewport) {
-                parent.viewPosition = Point(0, 0)
-            }
+            if (parent is JViewport) parent.viewPosition = Point(0, 0)
         }
     }
 
-    private fun createResultCard(id: Int, d: DiskDocumentStore.Doc): JPanel {
+    private fun createResultCard(id: Int, score: Double, d: DiskDocumentStore.Doc): JPanel {
         val card = JPanel()
         card.layout = BoxLayout(card, BoxLayout.Y_AXIS)
         card.background = Color.WHITE
         card.border = EmptyBorder(10, 10, 10, 10)
 
-
-        val safeTitle = "[${d.lang}] ${d.title.ifBlank { "(без названия)" }} (#$id)"
+        val safeTitle = "[${d.lang}] ${d.title.ifBlank { "(без названия)" }} (#$id, BM25: ${"%.2f".format(score)})"
         val titleArea = JTextArea(safeTitle)
         titleArea.isEditable = false
         titleArea.lineWrap = true
@@ -178,7 +151,6 @@ class SearchUI(
         titleArea.border = null
         card.add(titleArea)
 
-
         if (d.externalId.isNotBlank()) {
             val url = "https://${d.lang}.wikipedia.org/?curid=${d.externalId}"
             val linkLabel = JLabel("<html><a href=''>$url</a></html>")
@@ -186,16 +158,11 @@ class SearchUI(
             linkLabel.border = EmptyBorder(2, 0, 5, 0)
             linkLabel.addMouseListener(object : MouseAdapter() {
                 override fun mouseClicked(e: MouseEvent?) {
-                    try {
-                        Desktop.getDesktop().browse(URI(url))
-                    } catch (ex: Exception) {
-                        JOptionPane.showMessageDialog(card, "Не удалось открыть ссылку: ${ex.message}")
-                    }
+                    try { Desktop.getDesktop().browse(URI(url)) } catch (ex: Exception) {}
                 }
             })
             card.add(linkLabel)
         }
-
 
         val snippetArea = JTextArea(d.snippet)
         snippetArea.isEditable = false
@@ -206,22 +173,15 @@ class SearchUI(
         snippetArea.font = Font("SansSerif", Font.PLAIN, 14)
         card.add(snippetArea)
 
-
         val buttonPanel = JPanel(FlowLayout(FlowLayout.LEFT, 0, 0))
         buttonPanel.background = Color.WHITE
-
         val readButton = JButton("Читать полностью")
         readButton.cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
-        readButton.addActionListener {
-            showFullTextWindow(d)
-        }
-
+        readButton.addActionListener { showFullTextWindow(d) }
         buttonPanel.add(readButton)
         card.add(buttonPanel)
 
-
         card.maximumSize = Dimension(Int.MAX_VALUE, card.preferredSize.height + 15)
-
         return card
     }
 
@@ -231,7 +191,6 @@ class SearchUI(
         dialog.setSize(900, 700)
         dialog.setLocationRelativeTo(null)
         dialog.layout = BorderLayout()
-
         val textArea = JTextArea(doc.fullText)
         textArea.isEditable = false
         textArea.lineWrap = true
@@ -239,23 +198,7 @@ class SearchUI(
         textArea.caretPosition = 0
         textArea.font = Font("SansSerif", Font.PLAIN, 15)
         textArea.margin = Insets(15, 15, 15, 15)
-
-        val bottomPanel = JPanel(FlowLayout(FlowLayout.LEFT))
-        if (doc.externalId.isNotBlank()) {
-            val url = "https://${doc.lang}.wikipedia.org/?curid=${doc.externalId}"
-            val linkBtn = JButton("Открыть в браузере")
-            linkBtn.addActionListener {
-                try {
-                    Desktop.getDesktop().browse(URI(url))
-                } catch (ex: Exception) {
-                    JOptionPane.showMessageDialog(dialog, "Не удалось открыть: ${ex.message}")
-                }
-            }
-            bottomPanel.add(linkBtn)
-        }
-
         dialog.add(JScrollPane(textArea), BorderLayout.CENTER)
-        dialog.add(bottomPanel, BorderLayout.SOUTH)
         dialog.isVisible = true
     }
 

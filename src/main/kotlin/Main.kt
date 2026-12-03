@@ -8,10 +8,11 @@ import java.io.File
 import javax.swing.SwingUtilities
 
 fun main() {
-    val dataRoot = File("""C:\Users\v\Desktop\Поиск\data\finewiki_data\data""")
+    val dataRoot = File("""C:\Users\v\Desktop\Универ\мага\Поиск\data\finewiki_data\data""")
     val indexDir = File("index")
+    val buildingFlag = File(indexDir, ".building")
 
-    if (File(indexDir, ".building").exists()) {
+    if (buildingFlag.exists()) {
         println("Обнаружена незавершённая сборка, очищаю $indexDir")
         indexDir.deleteRecursively()
     }
@@ -20,26 +21,39 @@ fun main() {
             File(indexDir, "documents.bin").exists() &&
             File(indexDir, "documents.bin.idx").exists()
 
-    val index = SegmentedIndex(indexDir, segmentSize = 250_000)
+    val maxHeapMb = Runtime.getRuntime().maxMemory() / (1024 * 1024)
+    println("Доступно heap: $maxHeapMb MB")
+
+    val index = SegmentedIndex(indexDir, maxDocsPerSegment = 250_000)
     val store = DiskDocumentStore(File(indexDir, "documents.bin"))
 
     if (ready) {
         println("Загружаю индекс из ${indexDir.absolutePath} ...")
         index.load()
         store.openForRead()
-        println("Готово: ${index.documentCount} документов")
+
+        search.evaluation.EvaluationRunner.run(index, store)
+        println("Готово: ${index.documentCount()} документов")
     } else {
         require(dataRoot.isDirectory) {
             "Нет директории с данными: ${dataRoot.absolutePath}"
         }
         println("Строю индекс из ${dataRoot.absolutePath} ...")
-        index.openForBuild()
+
+        indexDir.mkdirs()
+        buildingFlag.createNewFile()
+
         store.openForWrite()
+
         MultiWikiImporter.import(dataRoot, index, store)
-        index.finalizeBuild()
+
+        index.flush()
         store.closeForWrite()
         store.openForRead()
-        println("Сборка завершена: ${index.documentCount} документов")
+
+        buildingFlag.delete()
+
+        println("Сборка завершена: ${index.documentCount()} документов")
     }
 
     SwingUtilities.invokeLater { SearchUI(index, store).show() }

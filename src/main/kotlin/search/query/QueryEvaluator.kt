@@ -4,28 +4,26 @@ import search.indexlogic.SearchableIndex
 
 class QueryEvaluator(private val index: SearchableIndex) {
 
-    //возвращаем отсортированный массив id документов, подходящих под запрос
     fun eval(query: Query): IntArray = when (query) {
-        //для терма запрашиваем постинг-лист из индекса
         is Query.Term -> index.postingList(query.term)
-        //для AND пересекаем результаты левого и правого поддеревьев
+        is Query.Phrase -> index.searchPhrase(query.terms).toIntArray()
         is Query.And  -> intersect(eval(query.left), eval(query.right))
-        //для OR объединяем результаты
         is Query.Or   -> union(eval(query.left), eval(query.right))
-        //для NOT вычитаем из множества всех документов результат поддерева
         is Query.Not  -> difference(index.universe(), eval(query.expr))
     }
-    //Пересечение двух отсортированных массивов
+
+    fun evalRanked(query: Query, topK: Int = 10): List<Pair<Int, Double>> {
+        return index.searchRanked(query, topK)
+    }
+
     private fun intersect(a: IntArray, b: IntArray): IntArray {
         if (a.isEmpty() || b.isEmpty()) return EMPTY
-        //если один массив сильно больше другого, используем бинарный поиск
         val (small, large) = if (a.size <= b.size) a to b else b to a
         if (large.size > small.size * 8) {
             val out = ArrayList<Int>(small.size)
             for (x in small) if (binarySearch(large, x) >= 0) out.add(x)
             return out.toIntArray()
         }
-        //пересечение двух указателей для двух отсортированных массивов
         val out = ArrayList<Int>(small.size)
         var i = 0; var j = 0
         while (i < a.size && j < b.size) {
