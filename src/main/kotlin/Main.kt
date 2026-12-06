@@ -8,7 +8,11 @@ import java.io.File
 import javax.swing.SwingUtilities
 
 fun main() {
-    val dataRoot = File("""C:\Users\v\Desktop\Универ\мага\Поиск\data\finewiki_data\data""")
+    val dataRoot = File(
+        System.getProperty("finewiki.data")
+            ?: System.getenv("FINEWIKI_DATA")
+            ?: "data/finewiki_data/data"
+    )
     val indexDir = File("index")
     val buildingFlag = File(indexDir, ".building")
 
@@ -48,6 +52,7 @@ fun main() {
         MultiWikiImporter.import(dataRoot, index, store)
 
         index.flush()
+        index.printCompressionReport()
         store.closeForWrite()
         store.openForRead()
 

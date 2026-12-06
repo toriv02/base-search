@@ -71,17 +71,23 @@ object EvaluationRunner {
             queries, qrelsMap.mapValues { it.value.toMap() },
             ranked = false, k = 10
         )
+        val qrels = qrelsMap.mapValues { it.value.toMap() }
         val bm25 = evaluator.runEvaluation(
-            "BM25 Ranked",
-            queries, qrelsMap.mapValues { it.value.toMap() },
-            ranked = true, k = 10
+            "BM25 only",
+            queries, qrels,
+            ranked = true, k = 10, useProximity = false
+        )
+        val hybrid = evaluator.runEvaluation(
+            "BM25 + proximity (0.8/0.2)",
+            queries, qrels,
+            ranked = true, k = 10, useProximity = true
         )
 
-        evaluator.printReport(listOf(baseline, bm25))
+        evaluator.printReport(listOf(baseline, bm25, hybrid))
 
         println()
         println("Примечание: задача = known-item search (найти статью по её заголовку).")
         println("Запросы используют OR — Baseline возвращает документы в порядке docId,")
-        println("BM25 сортирует по релевантности (TF/IDF/длина документа).")
+        println("BM25 учитывает TF/IDF и длину документа; гибрид дополнительно учитывает близость соседних термов.")
     }
 }

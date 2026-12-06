@@ -25,14 +25,15 @@ class Evaluator(private val index: SearchableIndex) {
         queries: Map<String, Query>,
         qrels: Map<String, Map<Int, Int>>,
         ranked: Boolean = true,
-        k: Int = 10
+        k: Int = 10,
+        useProximity: Boolean = true
     ): EvalResult {
         val evaluator = QueryEvaluator(index)
         var ndcgSum = 0.0; var mrrSum = 0.0; var mapSum = 0.0; var count = 0
 
         for ((qId, query) in queries) {
             val results = if (ranked) {
-                evaluator.evalRanked(query, k).map { it.first }
+                index.searchRankedDetailed(query, k, useProximity).map { it.docId }
             } else {
                 evaluator.eval(query).take(k).toList()
             }
@@ -40,9 +41,9 @@ class Evaluator(private val index: SearchableIndex) {
             val relMap = qrels[qId] ?: emptyMap()
             val rels = results.map { relMap[it] ?: 0 }
 
-            ndcgSum += Metrics.ndcg(rels, k)
+            ndcgSum += Metrics.ndcg(rels, relMap.values.toList(), k)
             mrrSum += Metrics.mrr(rels, k)
-            mapSum += Metrics.averagePrecision(rels, k)
+            mapSum += Metrics.averagePrecision(rels, relMap.values.count { it > 0 }, k)
             count++
         }
 

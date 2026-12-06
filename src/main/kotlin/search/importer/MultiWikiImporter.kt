@@ -50,7 +50,7 @@ object MultiWikiImporter {
 
         var totalImported = 0
         for (file in parquetFiles) {
-            val path = file.absolutePath.replace("\\", "/")
+            val path = file.absolutePath.replace("\\", "/").replace("'", "''")
             val sql = "SELECT id, title, text FROM read_parquet('$path')"
             var fileRows = 0
 

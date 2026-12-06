@@ -10,4 +10,5 @@ interface SearchableIndex {
     fun universe(): IntArray
     fun searchPhrase(terms: List<String>): Set<Int>
     fun searchRanked(query: Query, topK: Int): List<Pair<Int, Double>>
+    fun searchRankedDetailed(query: Query, topK: Int, useProximity: Boolean = true): List<RankedDocument>
 }

@@ -27,8 +27,6 @@ kotlin {
 application {
     mainClass.set("search.MainKt")
     applicationDefaultJvmArgs = listOf(
-        "-Xms2g",
-        "-Xmx8g",
         "-XX:+UseG1GC",
         "-XX:MaxGCPauseMillis=200",
     )
@@ -42,8 +40,6 @@ tasks.test {
 
 tasks.withType<JavaExec>().configureEach {
     jvmArgs(
-        "-Xms2g",
-        "-Xmx8g",
         "-XX:+UseG1GC",
         "-XX:MaxGCPauseMillis=200",
     )

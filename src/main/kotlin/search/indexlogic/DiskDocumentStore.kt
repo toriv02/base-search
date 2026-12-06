@@ -14,23 +14,26 @@ class DiskDocumentStore(private val file: File) {
 
     private var writeOut: DataOutputStream? = null
     private var bytesWritten = 0L
-    private var offsets: LongArray = LongArray(1024)
     private var count = 0
 
     private var raf: RandomAccessFile? = null
+    private var indexRaf: RandomAccessFile? = null
 
     fun openForWrite() {
-        file.parentFile.mkdirs()
+        file.parentFile?.mkdirs()
         writeOut = DataOutputStream(BufferedOutputStream(FileOutputStream(file), 1 shl 16))
+        val idxFile = File(file.parentFile, file.name + ".idx")
+        indexRaf = RandomAccessFile(idxFile, "rw").also {
+            it.setLength(0)
+            it.writeInt(0) // patched with final document count in closeForWrite()
+        }
         bytesWritten = 0L
-        offsets = LongArray(1024)
         count = 0
     }
 
     fun append(internalId: Int, doc: Doc) {
         require(internalId == count) { "Expected docId=$count, got $internalId" }
-        if (count >= offsets.size) offsets = offsets.copyOf(offsets.size * 2)
-        offsets[count] = bytesWritten
+        indexRaf!!.writeLong(bytesWritten)
         val o = writeOut!!
         bytesWritten += writeStr(o, doc.externalId)
         bytesWritten += writeStr(o, doc.title)
@@ -45,13 +48,12 @@ class DiskDocumentStore(private val file: File) {
         out.flush()
         out.close()
         writeOut = null
-        DataOutputStream(BufferedOutputStream(FileOutputStream(
-            File(file.parentFile, file.name + ".idx")
-        ), 1 shl 16)).use { idx ->
-            idx.writeInt(count)
-            for (i in 0 until count) idx.writeLong(offsets[i])
+        indexRaf?.let {
+            it.seek(0)
+            it.writeInt(count)
+            it.close()
         }
-        offsets = LongArray(0)
+        indexRaf = null
     }
 
     private fun writeStr(out: DataOutputStream, s: String): Int {
@@ -63,11 +65,8 @@ class DiskDocumentStore(private val file: File) {
 
     fun openForRead() {
         val idxFile = File(file.parentFile, file.name + ".idx")
-        DataInputStream(BufferedInputStream(FileInputStream(idxFile), 1 shl 16)).use { inp ->
-            count = inp.readInt()
-            offsets = LongArray(count)
-            for (i in 0 until count) offsets[i] = inp.readLong()
-        }
+        indexRaf = RandomAccessFile(idxFile, "r")
+        count = indexRaf!!.readInt()
         raf = RandomAccessFile(file, "r")
     }
 
@@ -77,7 +76,9 @@ class DiskDocumentStore(private val file: File) {
         if (id < 0 || id >= count) return null
         val r = raf ?: return null
         synchronized(r) {
-            r.seek(offsets[id])
+            val idx = indexRaf ?: return null
+            idx.seek(4L + id.toLong() * 8L)
+            r.seek(idx.readLong())
             val ext = readStr(r)
             val title = readStr(r)
             val snip = readStr(r)

@@ -79,7 +79,7 @@ class QueryParser(private val input: String) {
             if (pos >= input.length) throw IllegalArgumentException("Unclosed quote")
             val phraseText = input.substring(start, pos)
             pos++
-            val terms = phraseText.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.map { it.lowercase() }
+            val terms = search.indexlogic.Tokenizer.tokenize(phraseText)
             if (terms.isEmpty()) throw IllegalArgumentException("Empty phrase")
             return Query.Phrase(terms)
         }

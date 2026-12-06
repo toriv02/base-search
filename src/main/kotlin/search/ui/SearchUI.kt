@@ -24,7 +24,7 @@ class SearchUI(
 
     private val resultsPanel = JPanel()
 
-    private var allHits: List<Pair<Int, Double>> = emptyList()
+    private var allHits: List<search.indexlogic.RankedDocument> = emptyList()
     private var currentPage = 0
     private val pageSize = 20
 
@@ -84,7 +84,7 @@ class SearchUI(
         }
         try {
             val ast = QueryParser(raw).parse()
-            allHits = QueryEvaluator(index).evalRanked(ast, 100)
+            allHits = index.searchRankedDetailed(ast, 100)
             currentPage = 0
             renderPage()
         } catch (e: Exception) {
@@ -108,10 +108,11 @@ class SearchUI(
             resultsPanel.add(lbl)
         } else {
             for (i in start until end) {
-                val (id, score) = allHits[i]
+                val hit = allHits[i]
+                val id = hit.docId
                 val d = store.get(id)
                 if (d != null) {
-                    resultsPanel.add(createResultCard(id, score, d))
+                    resultsPanel.add(createResultCard(hit, d))
                     resultsPanel.add(Box.createVerticalStrut(5))
                     resultsPanel.add(JSeparator())
                     resultsPanel.add(Box.createVerticalStrut(5))
@@ -135,13 +136,23 @@ class SearchUI(
         }
     }
 
-    private fun createResultCard(id: Int, score: Double, d: DiskDocumentStore.Doc): JPanel {
+    private fun createResultCard(hit: search.indexlogic.RankedDocument, d: DiskDocumentStore.Doc): JPanel {
+        val id = hit.docId
         val card = JPanel()
         card.layout = BoxLayout(card, BoxLayout.Y_AXIS)
         card.background = Color.WHITE
         card.border = EmptyBorder(10, 10, 10, 10)
 
-        val safeTitle = "[${d.lang}] ${d.title.ifBlank { "(без названия)" }} (#$id, BM25: ${"%.2f".format(score)})"
+        val safeTitle = "[${d.lang}] ${d.title.ifBlank { "(без названия)" }} (#$id)"
+        val scoreDetails = if (!hit.hybridApplied) {
+            "Итог = BM25 norm = %.4f | BM25 raw = %.4f".format(
+                hit.finalScore, hit.bm25Raw
+            )
+        } else {
+            "Итог = 0.80×%.4f + 0.20×%.4f = %.4f | BM25 raw = %.4f".format(
+                hit.bm25Normalized, hit.proximity, hit.finalScore, hit.bm25Raw
+            )
+        }
         val titleArea = JTextArea(safeTitle)
         titleArea.isEditable = false
         titleArea.lineWrap = true
@@ -150,6 +161,10 @@ class SearchUI(
         titleArea.font = Font("SansSerif", Font.BOLD, 14)
         titleArea.border = null
         card.add(titleArea)
+        val scoreLabel = JLabel(scoreDetails)
+        scoreLabel.font = Font("Monospaced", Font.PLAIN, 12)
+        scoreLabel.border = EmptyBorder(2, 0, 5, 0)
+        card.add(scoreLabel)
 
         if (d.externalId.isNotBlank()) {
             val url = "https://${d.lang}.wikipedia.org/?curid=${d.externalId}"
