@@ -25,7 +25,7 @@ class DiskDocumentStore(private val file: File) {
         val idxFile = File(file.parentFile, file.name + ".idx")
         indexRaf = RandomAccessFile(idxFile, "rw").also {
             it.setLength(0)
-            it.writeInt(0) // patched with final document count in closeForWrite()
+            it.writeInt(0)
         }
         bytesWritten = 0L
         count = 0

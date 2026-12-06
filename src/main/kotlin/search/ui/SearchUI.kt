@@ -106,6 +106,7 @@ class SearchUI(
             val lbl = JLabel("Ничего не найдено.")
             lbl.border = EmptyBorder(20, 20, 20, 20)
             resultsPanel.add(lbl)
+            resultsPanel.add(Box.createVerticalGlue())
         } else {
             for (i in start until end) {
                 val hit = allHits[i]
@@ -118,6 +119,7 @@ class SearchUI(
                     resultsPanel.add(Box.createVerticalStrut(5))
                 }
             }
+            resultsPanel.add(Box.createVerticalGlue())
         }
 
         resultsPanel.revalidate()
@@ -144,15 +146,7 @@ class SearchUI(
         card.border = EmptyBorder(10, 10, 10, 10)
 
         val safeTitle = "[${d.lang}] ${d.title.ifBlank { "(без названия)" }} (#$id)"
-        val scoreDetails = if (!hit.hybridApplied) {
-            "Итог = BM25 norm = %.4f | BM25 raw = %.4f".format(
-                hit.finalScore, hit.bm25Raw
-            )
-        } else {
-            "Итог = 0.80×%.4f + 0.20×%.4f = %.4f | BM25 raw = %.4f".format(
-                hit.bm25Normalized, hit.proximity, hit.finalScore, hit.bm25Raw
-            )
-        }
+
         val titleArea = JTextArea(safeTitle)
         titleArea.isEditable = false
         titleArea.lineWrap = true
@@ -160,10 +154,30 @@ class SearchUI(
         titleArea.background = Color.WHITE
         titleArea.font = Font("SansSerif", Font.BOLD, 14)
         titleArea.border = null
+        titleArea.alignmentX = Component.LEFT_ALIGNMENT
         card.add(titleArea)
+
+        val scoreDetails = if (!hit.hybridApplied) {
+            "<html><div style='font-family: monospace; font-size: 12px; color: #444444;'>" +
+                    "Итоговый балл: <b>%.4f</b><br>".format(hit.finalScore) +
+                    "BM25 (нормализованный): %.4f<br>".format(hit.bm25Normalized) +
+                    "BM25 (сырой): %.4f<br>".format(hit.bm25Raw) +
+                    "Proximity: не применяется (однотермовый запрос)" +
+                    "</div></html>"
+        } else {
+            "<html><div style='font-family: monospace; font-size: 12px; color: #444444;'>" +
+                    "Итоговый балл: <b>%.4f</b><br>".format(hit.finalScore) +
+                    "BM25 (нормализованный): %.4f<br>".format(hit.bm25Normalized) +
+                    "BM25 (сырой): %.4f<br>".format(hit.bm25Raw) +
+                    "Proximity: %.4f<br>".format(hit.proximity) +
+                    "<b>Формула:</b> 0.9 × %.4f + 0.1 × %.4f = %.4f".format(
+                        hit.bm25Normalized, hit.proximity, hit.finalScore
+                    ) +
+                    "</div></html>"
+        }
         val scoreLabel = JLabel(scoreDetails)
-        scoreLabel.font = Font("Monospaced", Font.PLAIN, 12)
         scoreLabel.border = EmptyBorder(2, 0, 5, 0)
+        scoreLabel.alignmentX = Component.LEFT_ALIGNMENT
         card.add(scoreLabel)
 
         if (d.externalId.isNotBlank()) {
@@ -171,6 +185,7 @@ class SearchUI(
             val linkLabel = JLabel("<html><a href=''>$url</a></html>")
             linkLabel.cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
             linkLabel.border = EmptyBorder(2, 0, 5, 0)
+            linkLabel.alignmentX = Component.LEFT_ALIGNMENT
             linkLabel.addMouseListener(object : MouseAdapter() {
                 override fun mouseClicked(e: MouseEvent?) {
                     try { Desktop.getDesktop().browse(URI(url)) } catch (ex: Exception) {}
@@ -186,17 +201,18 @@ class SearchUI(
         snippetArea.background = Color.WHITE
         snippetArea.border = EmptyBorder(5, 0, 10, 0)
         snippetArea.font = Font("SansSerif", Font.PLAIN, 14)
+        snippetArea.alignmentX = Component.LEFT_ALIGNMENT
         card.add(snippetArea)
 
         val buttonPanel = JPanel(FlowLayout(FlowLayout.LEFT, 0, 0))
         buttonPanel.background = Color.WHITE
+        buttonPanel.alignmentX = Component.LEFT_ALIGNMENT
         val readButton = JButton("Читать полностью")
         readButton.cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
         readButton.addActionListener { showFullTextWindow(d) }
         buttonPanel.add(readButton)
         card.add(buttonPanel)
 
-        card.maximumSize = Dimension(Int.MAX_VALUE, card.preferredSize.height + 15)
         return card
     }
 
@@ -222,6 +238,7 @@ class SearchUI(
         val lbl = JLabel("<html><body style='width: 600px;'>$msg</body></html>")
         lbl.border = EmptyBorder(20, 20, 20, 20)
         resultsPanel.add(lbl)
+        resultsPanel.add(Box.createVerticalGlue())
         resultsPanel.revalidate()
         resultsPanel.repaint()
     }

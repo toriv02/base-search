@@ -16,14 +16,11 @@ data class RankedDocument(
     val hybridApplied: Boolean
 )
 
-/** Compression statistics for postings only; baseline assumes 4 bytes per Int. */
 data class CompressionReport(
     val uncompressedBytes: Long,
     val compressedBytes: Long,
     val segmentCount: Int
 ) {
-    // Keep the value signed: for unusually large integers VB can be larger than raw Ints.
-    // A negative value means compression introduced overhead instead of saving space.
     val savedBytes: Long get() = uncompressedBytes - compressedBytes
     val savedPercent: Double
         get() = if (uncompressedBytes == 0L) 0.0 else savedBytes * 100.0 / uncompressedBytes
@@ -37,13 +34,10 @@ class SegmentedIndex(
 ) : SearchableIndex {
 
     companion object {
-        // Standard BM25 defaults (Robertson/Sparck Jones): moderate TF saturation,
-        // and 75% normalization by document length.
         const val K1 = 1.2
         const val B = 0.75
-        // BM25 is mapped to [0,1] before mixing with proximity (also [0,1]).
-        const val BM25_WEIGHT = 0.8
-        const val PROXIMITY_WEIGHT = 0.2
+        const val BM25_WEIGHT = 0.9
+        const val PROXIMITY_WEIGHT = 0.1
     }
 
     private class TermBuffer {
@@ -108,7 +102,6 @@ class SegmentedIndex(
     private val segments = ArrayList<Segment>()
     private var nextDocId = 0
 
-    // Accumulated during this indexing run; counters measure postings.bin only.
     private var totalUncompressedPostingsBytes = 0L
     private var totalCompressedPostingsBytes = 0L
     private var compressionSegments = 0
@@ -134,8 +127,6 @@ class SegmentedIndex(
         bufTotalTokens += tokenCount
 
         val globalId = nextDocId + docId
-        // Segment size is controlled strictly by document count. A token-based
-        // threshold caused segments to flush much earlier for long Wikipedia pages.
         if (bufDocLengths.size >= maxDocsPerSegment) {
             println("  [auto-flush] буфер достиг $maxDocsPerSegment документов, пишем сегмент...")
             flush()
@@ -171,7 +162,6 @@ class SegmentedIndex(
             FileOutputStream(postingsFile).use { fos ->
                 CountingOutputStream(BufferedOutputStream(fos, 1 shl 17)).use { bos ->
                     fun writePostingInt(value: Int) {
-                        // Raw Int representation: 4 bytes per value.
                         uncompressedPostingsBytes += Int.SIZE_BYTES.toLong()
                         VbCodec.writeInt(bos, value)
                     }
@@ -214,8 +204,6 @@ class SegmentedIndex(
             }
         }
 
-        // File length is the authoritative physical size on disk. It should match
-        // the byte counter; use it in the report so the result reflects the file.
         compressedPostingsBytes = postingsFile.length()
         totalUncompressedPostingsBytes += uncompressedPostingsBytes
         totalCompressedPostingsBytes += compressedPostingsBytes
@@ -268,7 +256,6 @@ class SegmentedIndex(
         segmentCount = compressionSegments
     )
 
-    /** Print total savings achieved by Variable Byte Encoding after index construction. */
     fun printCompressionReport() {
         val report = compressionReport()
         println()
@@ -427,7 +414,7 @@ class SegmentedIndex(
                     repeat(seg.docFreqs[i]) {
                         prevDocId += VbCodec.readInt(input)
                         val docId = prevDocId + seg.docOffset
-                        VbCodec.readInt(input) // tf
+                        VbCodec.readInt(input)
                         val plen = VbCodec.readInt(input)
                         val pos = IntArray(plen)
                         var prev = 0
@@ -452,8 +439,6 @@ class SegmentedIndex(
         }
         if (byTerm.any { it.isEmpty() }) return emptySet()
 
-        // Iterate the smallest posting map; avoid constructing multiple document-id sets
-        // and the previous O(numberOfCandidates * postingLength) firstOrNull scans.
         val smallest = byTerm.minBy { it.size }
         val result = HashSet<Int>()
         for (docId in smallest.keys) {
@@ -503,7 +488,6 @@ class SegmentedIndex(
         }
 
         val bm25 = HashMap<Int, Double>(candidateSet.size)
-        // Positions are retained only for matching candidates and only for query terms.
         val positionsByDoc = HashMap<Int, MutableMap<String, IntArray>>()
         val needPositions = useProximity && terms.size >= 2
 
@@ -579,7 +563,6 @@ class SegmentedIndex(
             val right = positions[terms[i + 1]] ?: continue
             if (left.isEmpty() || right.isEmpty()) continue
             var bestDistance = Int.MAX_VALUE
-            // Sorted positions allow an efficient two-pointer nearest-neighbour scan.
             var a = 0
             var b = 0
             while (a < left.size && b < right.size) {
@@ -587,7 +570,6 @@ class SegmentedIndex(
                 if (left[a] < right[b]) a++ else b++
             }
             if (bestDistance != Int.MAX_VALUE) {
-                // Adjacent words => 1.0; every intervening token lowers the score.
                 sum += 1.0 / bestDistance.coerceAtLeast(1)
                 pairs++
             }

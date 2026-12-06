@@ -78,7 +78,7 @@ object EvaluationRunner {
             ranked = true, k = 10, useProximity = false
         )
         val hybrid = evaluator.runEvaluation(
-            "BM25 + proximity (0.8/0.2)",
+            "BM25 + proximity (0.9/0.1)",
             queries, qrels,
             ranked = true, k = 10, useProximity = true
         )

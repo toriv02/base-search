@@ -10,7 +10,6 @@ object Metrics {
         return if (idcg == 0.0) 0.0 else dcg / idcg
     }
 
-    // Backward-compatible overload for callers without a separate qrels list.
     fun ndcg(relevances: List<Int>, k: Int = 10): Double =
         ndcg(relevances, relevances, k)
 
