@@ -170,7 +170,7 @@ class SearchUI(
                     "BM25 (нормализованный): %.4f<br>".format(hit.bm25Normalized) +
                     "BM25 (сырой): %.4f<br>".format(hit.bm25Raw) +
                     "Proximity: %.4f<br>".format(hit.proximity) +
-                    "<b>Формула:</b> 0.9 × %.4f + 0.1 × %.4f = %.4f".format(
+                    "<b>Формула:</b> 0.3 × %.4f + 0.7 × %.4f = %.4f".format(
                         hit.bm25Normalized, hit.proximity, hit.finalScore
                     ) +
                     "</div></html>"

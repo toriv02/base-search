@@ -36,8 +36,8 @@ class SegmentedIndex(
     companion object {
         const val K1 = 1.2
         const val B = 0.75
-        const val BM25_WEIGHT = 0.9
-        const val PROXIMITY_WEIGHT = 0.1
+        const val BM25_WEIGHT = 0.3
+        const val PROXIMITY_WEIGHT = 0.7
     }
 
     private class TermBuffer {
@@ -473,7 +473,11 @@ class SegmentedIndex(
         searchRankedDetailed(query, topK).map { it.docId to it.finalScore }
 
     override fun searchRankedDetailed(query: Query, topK: Int, useProximity: Boolean): List<RankedDocument> {
-        if (topK <= 0) return emptyList()
+        return scoreCandidates(query, useProximity).sortedWith(compareByDescending<RankedDocument> { it.finalScore }
+            .thenByDescending { it.bm25Raw }).take(topK)
+    }
+
+    fun scoreCandidates(query: Query, useProximity: Boolean = true): List<RankedDocument> {
         val terms = extractTerms(query).distinct()
         val candidatesArray = search.query.QueryEvaluator(this).eval(query)
         if (candidatesArray.isEmpty()) return emptyList()
@@ -550,9 +554,7 @@ class SegmentedIndex(
             val finalScore = if (!hybridApplied) normalizedBm25
             else BM25_WEIGHT * normalizedBm25 + PROXIMITY_WEIGHT * proximity
             RankedDocument(docId, rawBm25, normalizedBm25, proximity, finalScore, hybridApplied)
-        }.sortedWith(compareByDescending<RankedDocument> { it.finalScore }
-            .thenByDescending { it.bm25Raw })
-            .take(topK)
+        }
     }
 
     private fun proximityScore(terms: List<String>, positions: Map<String, IntArray>): Double {

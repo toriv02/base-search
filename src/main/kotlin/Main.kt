@@ -7,7 +7,11 @@ import search.ui.SearchUI
 import java.io.File
 import javax.swing.SwingUtilities
 
-fun main() {
+fun main(args: Array<String>) {
+    if (args.firstOrNull() == "export-relevance") {
+        search.evaluation.RelevanceExport.run()
+        return
+    }
     val dataRoot = File(
         System.getProperty("finewiki.data")
             ?: System.getenv("FINEWIKI_DATA")
