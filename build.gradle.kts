@@ -32,9 +32,20 @@ application {
     )
 }
 
+tasks.named<JavaExec>("run") {
+    maxHeapSize = "9g"
+}
+
 tasks.test {
     useJUnitPlatform()
     maxHeapSize = "2g"
+}
+
+tasks.register<JavaExec>("exportFeatures") {
+    dependsOn("classes")
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("search.ranking.FeatureExportKt")
+    maxHeapSize = "9g"
 }
 
 

@@ -1,0 +1,11 @@
+{
+  "losses": ["PairLogit", "YetiRank"],
+  "iterations": 700,
+  "early_stopping_rounds": 75,
+  "depth": 6,
+  "learning_rate": 0.05,
+  "l2_leaf_reg": 3,
+  "random_seed": 42,
+  "thread_count": 6,
+  "snapshot_interval": 30
+}

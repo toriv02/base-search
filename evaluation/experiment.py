@@ -48,7 +48,6 @@ def evaluate():
                 row=[split,w/10,(10-w)/10,*avg(split,w)];out.writerow(row);print(row)
     print(f'Selected on validation: BM25={best/10}, proximity={(10-best)/10}')
     print('Queries with no pooled relevant documents:', [r['qid'] for r in queries if not any(v for (q,d),v in labels.items() if q==r['qid'])])
-    # Dependency-free SVG chart of validation results.
     pts=' '.join(f'{60+48*i},{320-260*avg("validation",10-i)[0]}' for i in range(11))
     svg=['<svg xmlns="http://www.w3.org/2000/svg" width="600" height="390" viewBox="0 0 600 390"><rect width="600" height="390" fill="white"/><text x="60" y="25" font-size="17">Validation nDCG@10</text>']
     for i in range(6):

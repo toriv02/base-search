@@ -359,6 +359,11 @@ class SegmentedIndex(
     override fun documentCount(): Int = nextDocId + bufDocLengths.size
     override fun universe(): IntArray = IntArray(documentCount()) { it }
 
+    fun inverseDocumentFrequency(term: String): Double {
+        val df = docFreq(term)
+        return ln(1.0 + (documentCount() - df + 0.5) / (df + 0.5))
+    }
+
     private fun docFreq(term: String): Int {
         val hash = Hash128.h1(term)
         val hash2 = Hash128.h2(term)
@@ -486,10 +491,7 @@ class SegmentedIndex(
         if (n == 0) return emptyList()
         val avgdl = (totalTokens().toDouble() / n).coerceAtLeast(1.0)
         val candidateSet = candidatesArray.toHashSet()
-        val idfs = terms.associateWith { term ->
-            val df = docFreq(term)
-            ln(1.0 + (n - df + 0.5) / (df + 0.5))
-        }
+        val idfs = terms.associateWith(::inverseDocumentFrequency)
 
         val bm25 = HashMap<Int, Double>(candidateSet.size)
         val positionsByDoc = HashMap<Int, MutableMap<String, IntArray>>()
@@ -597,7 +599,7 @@ class SegmentedIndex(
         return if (bufferLocalId in 0 until bufDocLengths.size) bufDocLengths[bufferLocalId] else 0
     }
 
-    private fun extractTerms(q: Query): List<String> = when (q) {
+    internal fun extractTerms(q: Query): List<String> = when (q) {
         is Query.Term -> listOf(q.term)
         is Query.Phrase -> q.terms
         is Query.And -> extractTerms(q.left) + extractTerms(q.right)

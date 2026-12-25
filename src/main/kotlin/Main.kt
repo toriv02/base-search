@@ -4,6 +4,8 @@ import search.importer.MultiWikiImporter
 import search.indexlogic.DiskDocumentStore
 import search.indexlogic.SegmentedIndex
 import search.ui.SearchUI
+import search.ranking.SearchEngine
+import search.ranking.YetiRank
 import java.io.File
 import javax.swing.SwingUtilities
 
@@ -40,7 +42,6 @@ fun main(args: Array<String>) {
         index.load()
         store.openForRead()
 
-        search.evaluation.EvaluationRunner.run(index, store)
         println("Готово: ${index.documentCount()} документов")
     } else {
         require(dataRoot.isDirectory) {
@@ -65,5 +66,16 @@ fun main(args: Array<String>) {
         println("Сборка завершена: ${index.documentCount()} документов")
     }
 
-    SwingUtilities.invokeLater { SearchUI(index, store).show() }
+    if (args.firstOrNull() == "evaluate-l1") {
+        store.use { search.evaluation.EvaluationRunner.run(index, it) }
+        return
+    }
+    val model = try {
+        YetiRank.load()
+    } catch (e: Exception) {
+        System.err.println("Доступен только L1: ${e.message}")
+        null
+    }
+    val engine = SearchEngine(index, store, model)
+    SwingUtilities.invokeLater { SearchUI(engine, index.documentCount(), model != null).show() }
 }

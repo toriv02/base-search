@@ -1,0 +1,1110 @@
+{
+  "version": 1,
+  "features": [
+    "bm25_raw",
+    "proximity",
+    "l1_score",
+    "l1_rank",
+    "title_bm25",
+    "title_match",
+    "exact_title",
+    "title_length",
+    "document_length",
+    "query_coverage",
+    "tf_sum",
+    "idf_coverage",
+    "min_distance",
+    "first_match_position",
+    "exact_phrase",
+    "first_100_coverage"
+  ],
+  "settings": {
+    "depth": 6,
+    "learning_rate": 0.05,
+    "l2_leaf_reg": 3,
+    "iterations": 700,
+    "early_stopping_rounds": 75,
+    "eval_metric": "NDCG:top=10;type=Exp;hints=skip_train~false",
+    "loss_function": "YetiRank",
+    "use_best_model": true,
+    "thread_count": 3,
+    "allow_writing_files": false,
+    "verbose": false,
+    "task_type": "CPU"
+  },
+  "plans": [
+    [
+      "base",
+      42,
+      {},
+      [],
+      100
+    ],
+    [
+      "pair",
+      42,
+      {
+        "loss_function": "PairLogit"
+      },
+      [],
+      100
+    ],
+    [
+      "grid_4_0.05_3",
+      42,
+      {
+        "depth": 4,
+        "learning_rate": 0.05,
+        "l2_leaf_reg": 3
+      },
+      [],
+      100
+    ],
+    [
+      "grid_4_0.05_10",
+      42,
+      {
+        "depth": 4,
+        "learning_rate": 0.05,
+        "l2_leaf_reg": 10
+      },
+      [],
+      100
+    ],
+    [
+      "grid_4_0.1_3",
+      42,
+      {
+        "depth": 4,
+        "learning_rate": 0.1,
+        "l2_leaf_reg": 3
+      },
+      [],
+      100
+    ],
+    [
+      "grid_4_0.1_10",
+      42,
+      {
+        "depth": 4,
+        "learning_rate": 0.1,
+        "l2_leaf_reg": 10
+      },
+      [],
+      100
+    ],
+    [
+      "grid_5_0.05_3",
+      42,
+      {
+        "depth": 5,
+        "learning_rate": 0.05,
+        "l2_leaf_reg": 3
+      },
+      [],
+      100
+    ],
+    [
+      "grid_5_0.05_10",
+      42,
+      {
+        "depth": 5,
+        "learning_rate": 0.05,
+        "l2_leaf_reg": 10
+      },
+      [],
+      100
+    ],
+    [
+      "grid_5_0.1_3",
+      42,
+      {
+        "depth": 5,
+        "learning_rate": 0.1,
+        "l2_leaf_reg": 3
+      },
+      [],
+      100
+    ],
+    [
+      "grid_5_0.1_10",
+      42,
+      {
+        "depth": 5,
+        "learning_rate": 0.1,
+        "l2_leaf_reg": 10
+      },
+      [],
+      100
+    ],
+    [
+      "grid_6_0.05_10",
+      42,
+      {
+        "depth": 6,
+        "learning_rate": 0.05,
+        "l2_leaf_reg": 10
+      },
+      [],
+      100
+    ],
+    [
+      "grid_6_0.1_3",
+      42,
+      {
+        "depth": 6,
+        "learning_rate": 0.1,
+        "l2_leaf_reg": 3
+      },
+      [],
+      100
+    ],
+    [
+      "grid_6_0.1_10",
+      42,
+      {
+        "depth": 6,
+        "learning_rate": 0.1,
+        "l2_leaf_reg": 10
+      },
+      [],
+      100
+    ],
+    [
+      "curve_20",
+      42,
+      {},
+      [],
+      20
+    ],
+    [
+      "curve_40",
+      42,
+      {},
+      [],
+      40
+    ],
+    [
+      "curve_60",
+      42,
+      {},
+      [],
+      60
+    ],
+    [
+      "curve_80",
+      42,
+      {},
+      [],
+      80
+    ],
+    [
+      "group_L1",
+      42,
+      {},
+      [
+        "bm25_raw",
+        "proximity",
+        "l1_score",
+        "l1_rank"
+      ],
+      100
+    ],
+    [
+      "group_title",
+      42,
+      {},
+      [
+        "title_bm25",
+        "title_match",
+        "exact_title",
+        "title_length"
+      ],
+      100
+    ],
+    [
+      "group_text",
+      42,
+      {},
+      [
+        "document_length",
+        "query_coverage",
+        "tf_sum",
+        "idf_coverage"
+      ],
+      100
+    ],
+    [
+      "group_positions",
+      42,
+      {},
+      [
+        "min_distance",
+        "first_match_position",
+        "exact_phrase",
+        "first_100_coverage"
+      ],
+      100
+    ],
+    [
+      "drop_bm25_raw",
+      42,
+      {},
+      [
+        "bm25_raw"
+      ],
+      100
+    ],
+    [
+      "drop_proximity",
+      42,
+      {},
+      [
+        "proximity"
+      ],
+      100
+    ],
+    [
+      "drop_l1_score",
+      42,
+      {},
+      [
+        "l1_score"
+      ],
+      100
+    ],
+    [
+      "drop_l1_rank",
+      42,
+      {},
+      [
+        "l1_rank"
+      ],
+      100
+    ],
+    [
+      "drop_title_bm25",
+      42,
+      {},
+      [
+        "title_bm25"
+      ],
+      100
+    ],
+    [
+      "drop_title_match",
+      42,
+      {},
+      [
+        "title_match"
+      ],
+      100
+    ],
+    [
+      "drop_exact_title",
+      42,
+      {},
+      [
+        "exact_title"
+      ],
+      100
+    ],
+    [
+      "drop_title_length",
+      42,
+      {},
+      [
+        "title_length"
+      ],
+      100
+    ],
+    [
+      "drop_document_length",
+      42,
+      {},
+      [
+        "document_length"
+      ],
+      100
+    ],
+    [
+      "drop_query_coverage",
+      42,
+      {},
+      [
+        "query_coverage"
+      ],
+      100
+    ],
+    [
+      "drop_tf_sum",
+      42,
+      {},
+      [
+        "tf_sum"
+      ],
+      100
+    ],
+    [
+      "drop_idf_coverage",
+      42,
+      {},
+      [
+        "idf_coverage"
+      ],
+      100
+    ],
+    [
+      "drop_min_distance",
+      42,
+      {},
+      [
+        "min_distance"
+      ],
+      100
+    ],
+    [
+      "drop_first_match_position",
+      42,
+      {},
+      [
+        "first_match_position"
+      ],
+      100
+    ],
+    [
+      "drop_exact_phrase",
+      42,
+      {},
+      [
+        "exact_phrase"
+      ],
+      100
+    ],
+    [
+      "drop_first_100_coverage",
+      42,
+      {},
+      [
+        "first_100_coverage"
+      ],
+      100
+    ],
+    [
+      "base",
+      101,
+      {},
+      [],
+      100
+    ],
+    [
+      "pair",
+      101,
+      {
+        "loss_function": "PairLogit"
+      },
+      [],
+      100
+    ],
+    [
+      "grid_4_0.05_3",
+      101,
+      {
+        "depth": 4,
+        "learning_rate": 0.05,
+        "l2_leaf_reg": 3
+      },
+      [],
+      100
+    ],
+    [
+      "grid_4_0.05_10",
+      101,
+      {
+        "depth": 4,
+        "learning_rate": 0.05,
+        "l2_leaf_reg": 10
+      },
+      [],
+      100
+    ],
+    [
+      "grid_4_0.1_3",
+      101,
+      {
+        "depth": 4,
+        "learning_rate": 0.1,
+        "l2_leaf_reg": 3
+      },
+      [],
+      100
+    ],
+    [
+      "grid_4_0.1_10",
+      101,
+      {
+        "depth": 4,
+        "learning_rate": 0.1,
+        "l2_leaf_reg": 10
+      },
+      [],
+      100
+    ],
+    [
+      "grid_5_0.05_3",
+      101,
+      {
+        "depth": 5,
+        "learning_rate": 0.05,
+        "l2_leaf_reg": 3
+      },
+      [],
+      100
+    ],
+    [
+      "grid_5_0.05_10",
+      101,
+      {
+        "depth": 5,
+        "learning_rate": 0.05,
+        "l2_leaf_reg": 10
+      },
+      [],
+      100
+    ],
+    [
+      "grid_5_0.1_3",
+      101,
+      {
+        "depth": 5,
+        "learning_rate": 0.1,
+        "l2_leaf_reg": 3
+      },
+      [],
+      100
+    ],
+    [
+      "grid_5_0.1_10",
+      101,
+      {
+        "depth": 5,
+        "learning_rate": 0.1,
+        "l2_leaf_reg": 10
+      },
+      [],
+      100
+    ],
+    [
+      "grid_6_0.05_10",
+      101,
+      {
+        "depth": 6,
+        "learning_rate": 0.05,
+        "l2_leaf_reg": 10
+      },
+      [],
+      100
+    ],
+    [
+      "grid_6_0.1_3",
+      101,
+      {
+        "depth": 6,
+        "learning_rate": 0.1,
+        "l2_leaf_reg": 3
+      },
+      [],
+      100
+    ],
+    [
+      "grid_6_0.1_10",
+      101,
+      {
+        "depth": 6,
+        "learning_rate": 0.1,
+        "l2_leaf_reg": 10
+      },
+      [],
+      100
+    ],
+    [
+      "curve_20",
+      101,
+      {},
+      [],
+      20
+    ],
+    [
+      "curve_40",
+      101,
+      {},
+      [],
+      40
+    ],
+    [
+      "curve_60",
+      101,
+      {},
+      [],
+      60
+    ],
+    [
+      "curve_80",
+      101,
+      {},
+      [],
+      80
+    ],
+    [
+      "group_L1",
+      101,
+      {},
+      [
+        "bm25_raw",
+        "proximity",
+        "l1_score",
+        "l1_rank"
+      ],
+      100
+    ],
+    [
+      "group_title",
+      101,
+      {},
+      [
+        "title_bm25",
+        "title_match",
+        "exact_title",
+        "title_length"
+      ],
+      100
+    ],
+    [
+      "group_text",
+      101,
+      {},
+      [
+        "document_length",
+        "query_coverage",
+        "tf_sum",
+        "idf_coverage"
+      ],
+      100
+    ],
+    [
+      "group_positions",
+      101,
+      {},
+      [
+        "min_distance",
+        "first_match_position",
+        "exact_phrase",
+        "first_100_coverage"
+      ],
+      100
+    ],
+    [
+      "drop_bm25_raw",
+      101,
+      {},
+      [
+        "bm25_raw"
+      ],
+      100
+    ],
+    [
+      "drop_proximity",
+      101,
+      {},
+      [
+        "proximity"
+      ],
+      100
+    ],
+    [
+      "drop_l1_score",
+      101,
+      {},
+      [
+        "l1_score"
+      ],
+      100
+    ],
+    [
+      "drop_l1_rank",
+      101,
+      {},
+      [
+        "l1_rank"
+      ],
+      100
+    ],
+    [
+      "drop_title_bm25",
+      101,
+      {},
+      [
+        "title_bm25"
+      ],
+      100
+    ],
+    [
+      "drop_title_match",
+      101,
+      {},
+      [
+        "title_match"
+      ],
+      100
+    ],
+    [
+      "drop_exact_title",
+      101,
+      {},
+      [
+        "exact_title"
+      ],
+      100
+    ],
+    [
+      "drop_title_length",
+      101,
+      {},
+      [
+        "title_length"
+      ],
+      100
+    ],
+    [
+      "drop_document_length",
+      101,
+      {},
+      [
+        "document_length"
+      ],
+      100
+    ],
+    [
+      "drop_query_coverage",
+      101,
+      {},
+      [
+        "query_coverage"
+      ],
+      100
+    ],
+    [
+      "drop_tf_sum",
+      101,
+      {},
+      [
+        "tf_sum"
+      ],
+      100
+    ],
+    [
+      "drop_idf_coverage",
+      101,
+      {},
+      [
+        "idf_coverage"
+      ],
+      100
+    ],
+    [
+      "drop_min_distance",
+      101,
+      {},
+      [
+        "min_distance"
+      ],
+      100
+    ],
+    [
+      "drop_first_match_position",
+      101,
+      {},
+      [
+        "first_match_position"
+      ],
+      100
+    ],
+    [
+      "drop_exact_phrase",
+      101,
+      {},
+      [
+        "exact_phrase"
+      ],
+      100
+    ],
+    [
+      "drop_first_100_coverage",
+      101,
+      {},
+      [
+        "first_100_coverage"
+      ],
+      100
+    ],
+    [
+      "base",
+      2026,
+      {},
+      [],
+      100
+    ],
+    [
+      "pair",
+      2026,
+      {
+        "loss_function": "PairLogit"
+      },
+      [],
+      100
+    ],
+    [
+      "grid_4_0.05_3",
+      2026,
+      {
+        "depth": 4,
+        "learning_rate": 0.05,
+        "l2_leaf_reg": 3
+      },
+      [],
+      100
+    ],
+    [
+      "grid_4_0.05_10",
+      2026,
+      {
+        "depth": 4,
+        "learning_rate": 0.05,
+        "l2_leaf_reg": 10
+      },
+      [],
+      100
+    ],
+    [
+      "grid_4_0.1_3",
+      2026,
+      {
+        "depth": 4,
+        "learning_rate": 0.1,
+        "l2_leaf_reg": 3
+      },
+      [],
+      100
+    ],
+    [
+      "grid_4_0.1_10",
+      2026,
+      {
+        "depth": 4,
+        "learning_rate": 0.1,
+        "l2_leaf_reg": 10
+      },
+      [],
+      100
+    ],
+    [
+      "grid_5_0.05_3",
+      2026,
+      {
+        "depth": 5,
+        "learning_rate": 0.05,
+        "l2_leaf_reg": 3
+      },
+      [],
+      100
+    ],
+    [
+      "grid_5_0.05_10",
+      2026,
+      {
+        "depth": 5,
+        "learning_rate": 0.05,
+        "l2_leaf_reg": 10
+      },
+      [],
+      100
+    ],
+    [
+      "grid_5_0.1_3",
+      2026,
+      {
+        "depth": 5,
+        "learning_rate": 0.1,
+        "l2_leaf_reg": 3
+      },
+      [],
+      100
+    ],
+    [
+      "grid_5_0.1_10",
+      2026,
+      {
+        "depth": 5,
+        "learning_rate": 0.1,
+        "l2_leaf_reg": 10
+      },
+      [],
+      100
+    ],
+    [
+      "grid_6_0.05_10",
+      2026,
+      {
+        "depth": 6,
+        "learning_rate": 0.05,
+        "l2_leaf_reg": 10
+      },
+      [],
+      100
+    ],
+    [
+      "grid_6_0.1_3",
+      2026,
+      {
+        "depth": 6,
+        "learning_rate": 0.1,
+        "l2_leaf_reg": 3
+      },
+      [],
+      100
+    ],
+    [
+      "grid_6_0.1_10",
+      2026,
+      {
+        "depth": 6,
+        "learning_rate": 0.1,
+        "l2_leaf_reg": 10
+      },
+      [],
+      100
+    ],
+    [
+      "curve_20",
+      2026,
+      {},
+      [],
+      20
+    ],
+    [
+      "curve_40",
+      2026,
+      {},
+      [],
+      40
+    ],
+    [
+      "curve_60",
+      2026,
+      {},
+      [],
+      60
+    ],
+    [
+      "curve_80",
+      2026,
+      {},
+      [],
+      80
+    ],
+    [
+      "group_L1",
+      2026,
+      {},
+      [
+        "bm25_raw",
+        "proximity",
+        "l1_score",
+        "l1_rank"
+      ],
+      100
+    ],
+    [
+      "group_title",
+      2026,
+      {},
+      [
+        "title_bm25",
+        "title_match",
+        "exact_title",
+        "title_length"
+      ],
+      100
+    ],
+    [
+      "group_text",
+      2026,
+      {},
+      [
+        "document_length",
+        "query_coverage",
+        "tf_sum",
+        "idf_coverage"
+      ],
+      100
+    ],
+    [
+      "group_positions",
+      2026,
+      {},
+      [
+        "min_distance",
+        "first_match_position",
+        "exact_phrase",
+        "first_100_coverage"
+      ],
+      100
+    ],
+    [
+      "drop_bm25_raw",
+      2026,
+      {},
+      [
+        "bm25_raw"
+      ],
+      100
+    ],
+    [
+      "drop_proximity",
+      2026,
+      {},
+      [
+        "proximity"
+      ],
+      100
+    ],
+    [
+      "drop_l1_score",
+      2026,
+      {},
+      [
+        "l1_score"
+      ],
+      100
+    ],
+    [
+      "drop_l1_rank",
+      2026,
+      {},
+      [
+        "l1_rank"
+      ],
+      100
+    ],
+    [
+      "drop_title_bm25",
+      2026,
+      {},
+      [
+        "title_bm25"
+      ],
+      100
+    ],
+    [
+      "drop_title_match",
+      2026,
+      {},
+      [
+        "title_match"
+      ],
+      100
+    ],
+    [
+      "drop_exact_title",
+      2026,
+      {},
+      [
+        "exact_title"
+      ],
+      100
+    ],
+    [
+      "drop_title_length",
+      2026,
+      {},
+      [
+        "title_length"
+      ],
+      100
+    ],
+    [
+      "drop_document_length",
+      2026,
+      {},
+      [
+        "document_length"
+      ],
+      100
+    ],
+    [
+      "drop_query_coverage",
+      2026,
+      {},
+      [
+        "query_coverage"
+      ],
+      100
+    ],
+    [
+      "drop_tf_sum",
+      2026,
+      {},
+      [
+        "tf_sum"
+      ],
+      100
+    ],
+    [
+      "drop_idf_coverage",
+      2026,
+      {},
+      [
+        "idf_coverage"
+      ],
+      100
+    ],
+    [
+      "drop_min_distance",
+      2026,
+      {},
+      [
+        "min_distance"
+      ],
+      100
+    ],
+    [
+      "drop_first_match_position",
+      2026,
+      {},
+      [
+        "first_match_position"
+      ],
+      100
+    ],
+    [
+      "drop_exact_phrase",
+      2026,
+      {},
+      [
+        "exact_phrase"
+      ],
+      100
+    ],
+    [
+      "drop_first_100_coverage",
+      2026,
+      {},
+      [
+        "first_100_coverage"
+      ],
+      100
+    ]
+  ],
+  "catboost": "1.2.10",
+  "data": "1c42b0dc9f143d12888f86947f359170cd384cc75109af34fe65e1a7ceda375e"
+}

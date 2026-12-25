@@ -2,7 +2,7 @@ package search.indexlogic
 
 import java.io.*
 
-class DiskDocumentStore(private val file: File) {
+class DiskDocumentStore(private val file: File) : Closeable {
 
     data class Doc(
         val externalId: String,
@@ -71,6 +71,17 @@ class DiskDocumentStore(private val file: File) {
     }
 
     fun size(): Int = count
+
+    override fun close() {
+        try {
+            if (writeOut != null) closeForWrite()
+            raf?.close()
+        } finally {
+            indexRaf?.close()
+            raf = null
+            indexRaf = null
+        }
+    }
 
     fun get(id: Int): Doc? {
         if (id < 0 || id >= count) return null
